@@ -46,3 +46,13 @@ footer p { margin: 6px 0; color: var(--muted); }
 .share-download { display: inline-block; margin: 20px 0 4px; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; }
 .share-download[href] { background: var(--seal); border-color: var(--seal); color: #fff; }
 .share-download[aria-disabled="true"] { cursor: default; pointer-events: none; }
+/* WI-21 §4: the share page's featured entries (u/index.html), between the line and the download button. */
+.share-featured { max-width: 560px; margin: 28px auto 4px; text-align: left; }
+.share-featured-title { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: .08em; margin: 0 0 10px; text-align: center; }
+.share-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 12px; margin: 0 0 12px; }
+.share-card p { margin: 0; overflow-wrap: anywhere; }
+.share-card-meta { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.share-card-text { margin-top: 6px !important; }
+.share-card-more { margin-top: 8px !important; font-size: 14px; }
+.share-card-link { color: var(--seal); text-decoration: none; }
+.share-card-link[aria-disabled="true"] { color: var(--muted); cursor: default; pointer-events: none; }

@@ -11,10 +11,13 @@
 <!--
   WI-17 §1.2: the page someone without the app sees for https://themystory.app/u/<handle>.
   Cloudflare rewrites every /u/* to this one file (status 200, address bar unchanged), so the handle is read from
-  the address. It sends no request of its own and shows no personal data: the handle is decoded, then only
-  A–Z a–z 0–9 _ are kept, at most 20 characters; fewer than 3 left (or no handle) shows the general introduction.
+  the address. It shows no personal data: the handle is decoded, then only A–Z a–z 0–9 _ are kept, at most 20
+  characters; fewer than 3 left (or no handle) shows the general introduction.
   Text is set with textContent only, never as HTML.
   When the app is on the App Store, set APP_STORE_URL below (one constant) and the button becomes that link.
+  WI-21 §4: with a handle, the page is drawn first, then it asks API_BASE once (no cookie, no custom header) for the
+  author's public featured entries and adds them between the line and the button. No card, or any failure (not 200,
+  unreadable, unexpected, 8 s, blocked, unreachable): nothing is added and nothing is shown. No handle: no request.
 -->
 <main class="share-page">
   <svg class="share-seal" viewBox="0 0 64 64" width="72" height="72" role="img" aria-label="Mystory">
@@ -34,6 +37,8 @@
   "use strict";
   // Set to the App Store address once the app is released; null keeps the button "Coming soon" and not clickable.
   var APP_STORE_URL = null;
+  // The API's address (WI-21 §4). One constant on purpose: nothing in the page's address can change it.
+  var API_BASE = "https://api.themystory.app";
 
   var TEXT = {
     zh: {
@@ -43,7 +48,10 @@
       intro: "一本放在手機裡的手寫日記。iOS App，免費、無廣告、無內購。",
       soon: "即將上架",
       download: "在 App Store 下載",
-      hint: "已經安裝了？請用 iPhone 的相機掃 QR code，或在 iPhone 上點這個連結。"
+      hint: "已經安裝了？請用 iPhone 的相機掃 QR code，或在 iPhone 上點這個連結。",
+      featured: "精選",
+      readFull: "在 App 裡讀全文",
+      types: { DIARY: "日記", BOOK: "書評", MOVIE: "影評", QUESTION: "大哉問" }
     },
     en: {
       lang: "en",
@@ -52,7 +60,10 @@
       intro: "A handwritten-feeling diary on your phone. Free on iOS, with no ads and no in-app purchases.",
       soon: "Coming soon",
       download: "Download on the App Store",
-      hint: "Already installed? Scan the QR code with your iPhone's camera, or tap this link on your iPhone."
+      hint: "Already installed? Scan the QR code with your iPhone's camera, or tap this link on your iPhone.",
+      featured: "Featured",
+      readFull: "Read the full post in the app",
+      types: { DIARY: "Diary", BOOK: "Book", MOVIE: "Movie", QUESTION: "Question" }
     }
   };
 
@@ -87,6 +98,101 @@
     button.removeAttribute("aria-disabled");
   } else {
     button.textContent = t.soon;
+  }
+
+  // ---- WI-21 §4: the author's public featured entries ----
+
+  var MAX_CARDS = 3, MAX_TITLE = 200, MAX_PREVIEW = 120;
+
+  /** At most n characters (code points, so an emoji is never cut in half). */
+  function capped(text, n) {
+    var chars = Array.from ? Array.from(text) : text.split("");
+    return chars.length > n ? chars.slice(0, n).join("") : text;
+  }
+
+  function isText(v) { return typeof v === "string" && v.length > 0; }
+
+  /** 2026-12-05 in the browser's language, or null when it is not such a date. */
+  function dateLabel(day) {
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) { return null; }
+    var p = day.split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    if (isNaN(d.getTime())) { return null; }
+    try {
+      return new Intl.DateTimeFormat(t.lang, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(d);
+    } catch (e) {
+      return day;
+    }
+  }
+
+  /**
+   * The cards to draw from the server's answer, or null when nothing is to be added: not the expected shape, or a
+   * card of a known type whose title or preview is not of the expected type. A card of a type not known here is
+   * skipped. At most MAX_CARDS.
+   */
+  function cardsFrom(body) {
+    var items = body && body.success === true && body.data && body.data.items;
+    if (!Array.isArray(items)) { return null; }
+    var cards = [];
+    for (var i = 0; i < items.length && cards.length < MAX_CARDS; i++) {
+      var it = items[i];
+      if (!it || typeof it !== "object" || !Object.prototype.hasOwnProperty.call(t.types, it.type)) { continue; }
+      var title = null;
+      if (it.type === "DIARY") { title = dateLabel(it.localDate); }
+      else if (it.type === "BOOK") { title = isText(it.bookTitle) ? it.bookTitle : null; }
+      else if (it.type === "MOVIE") { title = isText(it.movieTitle) ? it.movieTitle : null; }
+      else if (it.type === "QUESTION") {
+        var q = it.questionTexts;
+        if (q && typeof q === "object" && isText(q.en)) {
+          title = (t === TEXT.zh && isText(q["zh-TW"])) ? q["zh-TW"] : q.en;
+        }
+      }
+      if (title === null || typeof it.preview !== "string") { return null; }
+      cards.push({ label: t.types[it.type] + " · " + capped(title, MAX_TITLE), preview: capped(it.preview, MAX_PREVIEW) });
+    }
+    return cards.length ? cards : null;
+  }
+
+  function element(tag, className, text) {
+    var el = document.createElement(tag);
+    el.className = className;
+    if (text !== undefined) { el.textContent = text; }
+    return el;
+  }
+
+  /** "精選" and the cards, between the line and the download button. */
+  function drawCards(cards) {
+    var section = element("section", "share-featured");
+    section.appendChild(element("h2", "share-featured-title", t.featured));
+    for (var i = 0; i < cards.length; i++) {
+      var card = element("article", "share-card");
+      card.appendChild(element("p", "share-card-meta", cards[i].label));
+      card.appendChild(element("p", "share-card-text", cards[i].preview));
+      var more = element("p", "share-card-more");
+      // Proposal 3 甲: where the download button goes -- the App Store once released, until then plain text.
+      var link = element("a", "share-card-link", t.readFull);
+      if (APP_STORE_URL) { link.setAttribute("href", APP_STORE_URL); } else { link.setAttribute("aria-disabled", "true"); }
+      more.appendChild(link);
+      card.appendChild(more);
+      section.appendChild(card);
+    }
+    var buttonRow = button.parentNode;
+    buttonRow.parentNode.insertBefore(section, buttonRow);
+  }
+
+  if (handle && window.fetch) {
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+    var options = { method: "GET", credentials: "omit" };
+    if (controller) { options.signal = controller.signal; }
+    fetch(API_BASE + "/api/v1/users/by-handle/" + encodeURIComponent(handle) + "/entries/featured", options)
+      .then(function (r) { return r.status === 200 ? r.json() : null; })
+      .then(function (body) {
+        if (timer) { clearTimeout(timer); }
+        var cards = cardsFrom(body);
+        if (cards) { drawCards(cards); }
+      })
+      .catch(function () { /* the query failed: the page stays as it is, with no message (spec §4) */ });
   }
 })();
 </script>

@@ -1,5 +1,5 @@
 {
-  "maintenance": null,
+  "maintenance": { "until": "2026-12-29T15:30:00Z" },
   "notice": { "from": "2026-12-29T14:00:00Z", "until": "2026-12-29T15:00:00Z" },
   "ios": { "minBuild": 0, "latestBuild": 0 }
 }

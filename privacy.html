@@ -45,12 +45,14 @@
   <p>本服務使用以下第三方，各自只收到完成該功能所需的最少資料：</p>
   <ul>
     <li><strong>Apple</strong>：Sign in with Apple（登入）、Apple Push Notification service（推播）。</li>
-    <li><strong>Google</strong>：Google 登入；Google Books API（書庫搜尋——只送出你輸入的搜尋字串）。</li>
-    <li><strong>Open Library</strong>（Internet Archive）：書庫搜尋——只送出搜尋字串。</li>
+    <li><strong>Google</strong>：Google 登入。</li>
+    <li><strong>ISBNdb</strong>：書庫搜尋——只送出你輸入的搜尋字串或 ISBN。</li>
+    <li><strong>Open Library</strong>（Internet Archive）：書庫搜尋——只送出搜尋字串或 ISBN。</li>
+    <li><strong>國家圖書館</strong>：部分書目來自國家圖書館公開的「臺灣出版新書預告書訊」開放資料，由我們匯入自己的書庫；過程不會送出任何使用者資料。</li>
     <li><strong>TMDB</strong>（The Movie Database）：電影庫搜尋——只送出搜尋字串。本產品使用 TMDB API，但未經 TMDB 背書或認證。</li>
     <li><strong>主機服務</strong>：待定（上線前更新），用於存放資料庫與執行伺服器。</li>
   </ul>
-  <p>書庫與電影庫的搜尋由我們的伺服器代為發出，不會把你的帳號或裝置資訊交給這些來源。本服務沒有任何廣告或分析 SDK。</p>
+  <p>書庫與電影庫的搜尋由我們的伺服器代為發出，不會把你的帳號或裝置資訊交給這些來源。書的封面與電影海報的圖片，則由你的裝置直接向 ISBNdb、Open Library（Internet Archive）與 TMDB 的圖片伺服器讀取；和瀏覽網頁上的圖片一樣，對方會看到你的 IP 位址，但不會收到你的帳號或你在本服務寫的任何內容。本服務沒有任何廣告或分析 SDK。</p>
 
   <h2>4. 保存期限</h2>
   <ul>
@@ -107,12 +109,14 @@
   <p>The Service uses the following third parties, each receiving only what that feature needs:</p>
   <ul>
     <li><strong>Apple</strong>: Sign in with Apple; Apple Push Notification service.</li>
-    <li><strong>Google</strong>: Google Sign-In; Google Books API for book search (only the search text you type is sent).</li>
-    <li><strong>Open Library</strong> (Internet Archive): book search — only the search text is sent.</li>
+    <li><strong>Google</strong>: Google Sign-In.</li>
+    <li><strong>ISBNdb</strong>: book search — only the search text or ISBN you type is sent.</li>
+    <li><strong>Open Library</strong> (Internet Archive): book search — only the search text or ISBN is sent.</li>
+    <li><strong>National Central Library (Taiwan)</strong>: part of the catalog comes from the library's open data "Taiwan New Book Announcements", which we import into our own catalog; no user data is sent.</li>
     <li><strong>TMDB</strong> (The Movie Database): film search — only the search text is sent. This product uses the TMDB API but is not endorsed or certified by TMDB.</li>
     <li><strong>Hosting</strong>: to be determined (updated before launch), where the database and servers run.</li>
   </ul>
-  <p>Catalog searches are made by our server on your behalf; your account and device details are never passed to these sources. There are no advertising or analytics SDKs in the app.</p>
+  <p>Catalog searches are made by our server on your behalf; your account and device details are never passed to these sources. Book covers and film posters are loaded by your device directly from the image servers of ISBNdb, Open Library (Internet Archive) and TMDB; as with any image on the web, they see your IP address, but never your account or anything you write in the Service. There are no advertising or analytics SDKs in the app.</p>
 
   <h2>4. Retention</h2>
   <ul>
@@ -145,7 +149,7 @@
 
 <footer>
   <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-  <p>Book data provided by Google Books and Open Library.</p>
+  <p>Book data provided by ISBNdb, Open Library and the National Central Library (Taiwan).</p>
   <p>© 2026 Steven Hsu</p>
 </footer>
 </body>
